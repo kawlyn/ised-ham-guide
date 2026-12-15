@@ -1,0 +1,40 @@
+# Configuration for the Canadian Amateur Radio Basic Study Guide pipeline.
+# Edit model names to match your local aichat configuration (`aichat --list-models`).
+
+[source]
+isedDownloadsUrl = "https://ised-isde.canada.ca/site/amateur-radio-operator-certificate-services/en/downloads"
+rawDirPath = "data/raw"
+seedsDirPath = "data/seeds"
+
+[models]
+# Stage 1: Hosted Gemma 4 MoE for low-cost initial page drafting
+drafterModel = "google:gemma-4-26b-a4b-it"
+# Stage 2: Larger model for fact-checking and diagram triage (TOML verdict only)
+editorModel = "mistral:mistral-large-latest"
+# Stage 3: Local model via AMD Lemonade Server for inline SVG generation
+svgModel = "lemonade:Qwen2.5-Coder-14B-Instruct"
+
+[pacing]
+# Pause between hosted requests to stay inside free-tier RPM limits
+drafterDelaySec = 5
+editorDelaySec = 2
+svgDelaySec = 1
+rateLimitBackoffSec = 30
+maxRetryCount = 3
+
+[paths]
+draftsDirPath = "work/drafts"
+reviewsDirPath = "work/reviews"
+diagramsDirPath = "work/diagrams"
+outputDirPath = "output/markdown"
+
+[sections]
+# Official ISED Basic Qualification section prefixes
+B-001 = "Regulations and Policies"
+B-002 = "Operating and Procedures"
+B-003 = "Station Assembly, Practice and Safety"
+B-004 = "Circuit Components"
+B-005 = "Basic Electronics and Theory"
+B-006 = "Feedlines and Antenna Systems"
+B-007 = "Radio Wave Propagation"
+B-008 = "Interference and Suppression"

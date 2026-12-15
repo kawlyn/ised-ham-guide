@@ -1,0 +1,19 @@
+# Raw ISED downloads and generated artifacts
+data/raw/*
+!data/raw/.gitkeep
+data/seeds/*
+!data/seeds/.gitkeep
+work/drafts/*
+!work/drafts/.gitkeep
+work/reviews/*
+!work/reviews/.gitkeep
+work/diagrams/*
+!work/diagrams/.gitkeep
+output/markdown/*
+!output/markdown/.gitkeep
+
+# Local secrets and logs
+secrets.fish
+*.log
+*.tmp
+.DS_Store
