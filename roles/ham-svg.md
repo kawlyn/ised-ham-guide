@@ -9,4 +9,4 @@ Given a short `diagramSpec` and question context, output a single valid SVG elem
 - Keep geometry crisp: clean lines, arcs, arrows, schematic symbols, and clear callouts.
 - No external images, no `<script>`, no external CSS/fonts.
 
-Output ONLY the raw `<svg ...>...</svg>` markup. Do not wrap it in markdown code fences and do not include any explanation.
+Output the raw `<svg ...>...</svg>` markup wrapped in a markdown code block with `svg` language tag (triple backticks). The pipeline strips the code fences automatically. Do not include any explanation outside the code block.

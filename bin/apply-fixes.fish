@@ -21,8 +21,8 @@ end
 set -l seedsDirPath (readConfigValue source seedsDirPath)
 set -l draftsDirPath (readConfigValue paths draftsDirPath)
 set -l reviewsDirPath (readConfigValue paths reviewsDirPath)
-set -l drafterModel (readConfigValue models drafterModel)
-set -l drafterDelaySec (readConfigValue pacing drafterDelaySec)
+set -l fixModel (readConfigValue models fixModel)
+set -l fixDelaySec (readConfigValue pacing editorDelaySec)
 
 set -l sectionSeedDirPath "$seedsDirPath/$sectionPrefix"
 set -l sectionDraftDirPath "$draftsDirPath/$sectionPrefix"
@@ -62,9 +62,39 @@ for reviewFilePath in "$sectionReviewDirPath"/*.toml
         echo "=== REQUIRED CORRECTIONS ==="
         echo "$correctionsNote"
         echo "Rewrite the study page fixing every item listed above."
-    end | aichat -m "$drafterModel" -r ham-drafter > "$tempPatchedPath"
+    end | aichat -m "$fixModel" -r ham-drafter > "$tempPatchedPath"
 
     if test $status -eq 0; and test -s "$tempPatchedPath"
+        # Strip reasoning leakage same as draft-section.fish.
+        awk '
+            /<think>/  { inThink = 1; next }
+            /<\/think>/ { inThink = 0; next }
+            inThink    { next }
+            !found {
+                pos = index($0, "# ")
+                if (pos > 0) {
+                    if (pos > 1 && substr($0, pos-1, 1) == "`") next
+                    found = 1
+                    print substr($0, pos)
+                }
+                next
+            }
+            { print }
+        ' "$tempPatchedPath" > "$tempPatchedPath.stripped"
+        if test -s "$tempPatchedPath.stripped"
+            mv "$tempPatchedPath.stripped" "$tempPatchedPath"
+        else
+            rm -f "$tempPatchedPath.stripped"
+        end
+        # Normalize heading: ensure first line starts with "# <questionId>:".
+        # Some models drop the question ID prefix when rewriting.
+        set -l firstLine (head -1 "$tempPatchedPath")
+        if not string match -q "# $questionId:*" -- "$firstLine"
+            # Extract title text after "# " and prepend question ID.
+            set -l titleText (string replace -r '^#\s*' '' -- "$firstLine")
+            set -l normalizedHeading "# $questionId: $titleText"
+            sed -i "1s|.*|$normalizedHeading|" "$tempPatchedPath"
+        end
         mv "$tempPatchedPath" "$draftFilePath"
         # Mark the review verdict as patched so subsequent runs skip it.
         sed -i 's/^status = "fix"/status = "patched"/' "$reviewFilePath"
@@ -74,7 +104,7 @@ for reviewFilePath in "$sectionReviewDirPath"/*.toml
         echo "Patch failed for $questionId." >&2
     end
 
-    sleep $drafterDelaySec
+    sleep $fixDelaySec
 end
 
 echo "Stage 2b complete for $sectionPrefix ($fixedCount drafts patched)."

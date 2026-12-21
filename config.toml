@@ -11,6 +11,8 @@ seedsDirPath = "data/seeds"
 drafterModel = "lemonade:Gemma-4-12B-it-GGUF"
 # Stage 2: Mistral 5 Flash for fact-checking and diagram triage (TOML verdict only)
 editorModel = "mistral:mistral-5-flash"
+# Stage 2b: Mistral 5 Nano for applying corrections (cheaper than re-drafting with local)
+fixModel = "mistral:mistral-5-nano"
 # Stage 3: Mistral 5 Nano for inline SVG generation (cheapest option)
 svgModel = "mistral:mistral-5-nano"
 

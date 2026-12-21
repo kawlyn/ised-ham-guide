@@ -1,13 +1,16 @@
 # Agent Notes — ised-ham-guide
 
-> Last updated: 2026-12-21 (pre-reboot snapshot)
-> Next session: Monday (patch day)
+> Last updated: 2026-12-21 (post-B-001 complete pipeline)
+> Next: B-002 through B-008 production runs
 
 ## Project State
 
-**Milestone 3 (dry run) is effectively complete. Stage 1 done for B-001.**
+**B-001 is FULLY COMPLETE** — all 5 stages done, 199 final pages in `output/markdown/B-001/`.
 
-- **199/199 drafts** for B-001 in `work/drafts/B-001/` — all clean, no reasoning leakage
+- **199/199 drafts** — 196 model + 3 manual, all clean
+- **199/199 reviews** — 147 pass, 52 patched (was fix)
+- **1/1 SVG diagram** — B-001-017-003 (RF chain measurement points)
+- **199/199 assembled** final Markdown pages
 - 196 model-drafted by local Gemma 12B, 3 manually drafted (see Known Issues)
 - Stages 2-5 (review, fix, diagrams, assembly) NOT yet run
 
@@ -17,6 +20,7 @@
 |---|---|---|---|
 | 1 — Draft | `lemonade:Gemma-4-12B-it-GGUF` | Local Lemonade | FREE |
 | 2 — Review | `mistral:mistral-5-flash` | Hosted Mistral | $0.21/$0.60 per 1M |
+| 2b — Fix | `mistral:mistral-5-nano` | Hosted Mistral | $0.105/~$0.30 per 1M |
 | 3 — SVG | `mistral:mistral-5-nano` | Hosted Mistral | $0.105/~$0.30 per 1M |
 
 ## aichat Config Changes Made
@@ -56,6 +60,14 @@ Models emit chain-of-thought before Markdown. Added `awk` post-processing that:
 ### 5. Pacing adjusted for local model
 - `drafterDelaySec = 1` (was 5) — local model has no rate limits
 
+### 6. SVG code-fence fix (`roles/ham-svg.md`)
+aichat strips raw `<svg>` tags from model output. Fixed by asking models to wrap
+SVG in markdown code fences — `generate-diagrams.fish` already strips fences.
+
+### 7. Fix model separation (`config.toml` + `bin/apply-fixes.fish`)
+Added `fixModel` config option. `apply-fixes.fish` now uses `fixModel` instead of
+`drafterModel`, with reasoning strip and heading normalization added.
+
 ## Known Issues
 
 ### 3 questions break the local Gemma 12B (manually drafted)
@@ -82,24 +94,29 @@ AMD's experimental HRX Loom runtime (integrated in Lemonade 2026.49+) doesn't ha
 - Full B-001 draft run (199 questions): **~30-45 minutes** when idle, slower under GPU load
 - First inference after idle: **~60s** (VRAM loading)
 
-## Next Steps (Monday)
+## Next Steps
 
-1. **Stage 2 — Review:** `./bin/review-section.fish B-001`
-   - Uses `mistral-5-flash` — first time testing this model as editor
-   - Watch for malformed TOML output
-   - Consider three-way comparison: 5 Flash vs 5 Nano vs Large 4 on a few pages
+1. **B-002 through B-008 production runs** — same 5-stage pipeline per section
+   - Slice: `./bin/slice-section.fish B-002` (etc.)
+   - Draft: `./bin/draft-section.fish B-002` (local Gemma 12B, ~30-45 min/section)
+   - Review: `./bin/review-section.fish B-002` (5 Flash, ~15-20 min/section)
+   - Fix: `./bin/apply-fixes.fish B-002` (5 Nano)
+   - Diagrams: `./bin/generate-diagrams.fish B-002` (5 Nano)
+   - Assemble: `./bin/assemble-section.fish B-002`
 
-2. **Stage 2b — Fix:** `./bin/apply-fixes.fish B-001`
-   - Patches drafts flagged `status = "fix"`
+2. **B-004/B-005 are better SVG test candidates** — circuit diagrams, electronics
+   - B-001 had only 1 diagram (regulatory section)
+   - B-004 (Circuit Components) and B-005 (Basic Electronics) will need many more
+   - If Nano struggles with complex schematics, switch svgModel to 5 Flash
 
-3. **Stage 3 — Diagrams:** `./bin/generate-diagrams.fish B-001`
-   - Uses `mistral-5-nano` — first time testing this model for SVG
-   - B-001 is regulatory — most questions won't need diagrams
-   - Better SVG test: B-004 (Circuit Components) or B-005 (Basic Electronics)
+3. **Watch for these recurring issues:**
+   - 12B model loops on tricky regulatory questions (manual draft needed)
+   - Nano/Flash truncate TOML keys and SVG opening tags (handled by normalization)
+   - Nano drops question ID from headings (handled by normalization)
 
-4. **Assembly:** `./bin/assemble-section.fish B-001`
-
-5. **Commit rules role changes** if prompts are further modified
+4. **Optional: re-review patched drafts** — run review again on the 52 patched
+   - Verifies fixes didn't introduce new errors
+   - Can compare 5 Flash vs 5 Nano vs Large 4 as reviewer
 
 ## Key File Paths
 
