@@ -23,6 +23,7 @@ set -l draftsDirPath (readConfigValue paths draftsDirPath)
 set -l drafterModel (readConfigValue models drafterModel)
 set -l drafterDelaySec (readConfigValue pacing drafterDelaySec)
 set -l rateLimitBackoffSec (readConfigValue pacing rateLimitBackoffSec)
+set -l rateLimitBackoffMultiplier (readConfigValue pacing rateLimitBackoffMultiplier)
 set -l maxRetryCount (readConfigValue pacing maxRetryCount)
 
 set -l sectionSeedDirPath "$seedsDirPath/$sectionPrefix"
@@ -51,6 +52,7 @@ for seedFilePath in "$sectionSeedDirPath"/*.txt
 
     set -l attemptCount 0
     set -l draftSucceeded 0
+    set -l currentBackoffSec $rateLimitBackoffSec
 
     while test $attemptCount -lt $maxRetryCount
         set attemptCount (math $attemptCount + 1)
@@ -58,13 +60,42 @@ for seedFilePath in "$sectionSeedDirPath"/*.txt
 
         cat "$seedFilePath" | aichat -m "$drafterModel" -r ham-drafter > "$draftFilePath"
         if test $status -eq 0; and test -s "$draftFilePath"
+            # Reasoning models emit chain-of-thought before the Markdown,
+            # wrapped in <think> tags or as bare bullet points. The first
+            # `# ` heading may appear mid-line or inside backticks.
+            # Skip <think> blocks, skip backtick-enclosed `# ` references,
+            # and extract from the first real heading onward.
+            set -l strippedFilePath "$draftFilePath.stripped"
+            awk '
+                /<think>/  { inThink = 1; next }
+                /<\/think>/ { inThink = 0; next }
+                inThink    { next }
+                !found {
+                    pos = index($0, "# ")
+                    if (pos > 0) {
+                        if (pos > 1 && substr($0, pos-1, 1) == "`") {
+                            next
+                        }
+                        found = 1
+                        print substr($0, pos)
+                    }
+                    next
+                }
+                { print }
+            ' "$draftFilePath" > "$strippedFilePath"
+            if test -s "$strippedFilePath"
+                mv "$strippedFilePath" "$draftFilePath"
+            else
+                rm -f "$strippedFilePath"
+            end
             set draftSucceeded 1
             break
         end
 
         rm -f "$draftFilePath"
-        echo "Rate limit or API error on $questionId — backing off $rateLimitBackoffSec sec..." >&2
-        sleep $rateLimitBackoffSec
+        echo "Rate limit or API error on $questionId — backing off $currentBackoffSec sec..." >&2
+        sleep $currentBackoffSec
+        set currentBackoffSec (math $currentBackoffSec \* $rateLimitBackoffMultiplier)
     end
 
     if test $draftSucceeded -eq 0

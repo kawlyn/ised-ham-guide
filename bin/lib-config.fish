@@ -36,15 +36,37 @@ function readTomlKey --argument-names tomlFilePath keyName
         return 1
     end
 
+    # Models sometimes emit variant key names (Id vs questionId, snake_case vs camelCase).
+    # Build a list of acceptable key variants and match case-insensitively.
+    set -l keyVariants $keyName
+    switch $keyName
+        case questionId
+            set keyVariants $keyName Id question_id
+        case needsDiagram
+            set keyVariants $keyName needs_diagram
+        case diagramSpec
+            set keyVariants $keyName diagram_spec
+    end
+
     # Extract a top-level TOML scalar value from a review verdict file.
-    set -l rawValue (awk -v targetKey="$keyName" '
-        $0 ~ "^[[:space:]]*" targetKey "[[:space:]]*=" {
-            sub(/^[^=]*=[[:space:]]*/, "", $0)
-            sub(/[[:space:]]*#.*$/, "", $0)
-            gsub(/^[[:space:]]*"|"[[:space:]]*$/, "", $0)
-            gsub(/^[[:space:]]+|[[:space:]]+$/, "", $0)
-            print $0
-            exit
+    # Match any variant case-insensitively.
+    set -l rawValue (awk -v variants="$(string join ' ' $keyVariants)" '
+        BEGIN {
+            count = split(variants, keys, " ")
+            for (i = 1; i <= count; i++) keys[i] = tolower(keys[i])
+        }
+        {
+            line = tolower($0)
+            for (i = 1; i <= count; i++) {
+                if (line ~ "^[[:space:]]*" keys[i] "[[:space:]]*=") {
+                    sub(/^[^=]*=[[:space:]]*/, "", $0)
+                    sub(/[[:space:]]*#.*$/, "", $0)
+                    gsub(/^[[:space:]]*"|"[[:space:]]*$/, "", $0)
+                    gsub(/^[[:space:]]+|[[:space:]]+$/, "", $0)
+                    print $0
+                    exit
+                }
+            }
         }
     ' "$tomlFilePath")
 

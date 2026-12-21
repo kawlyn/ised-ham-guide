@@ -24,6 +24,8 @@ set -l reviewsDirPath (readConfigValue paths reviewsDirPath)
 set -l editorModel (readConfigValue models editorModel)
 set -l editorDelaySec (readConfigValue pacing editorDelaySec)
 set -l rateLimitBackoffSec (readConfigValue pacing rateLimitBackoffSec)
+set -l rateLimitBackoffMultiplier (readConfigValue pacing rateLimitBackoffMultiplier)
+set -l maxRetryCount (readConfigValue pacing maxRetryCount)
 
 set -l sectionSeedDirPath "$seedsDirPath/$sectionPrefix"
 set -l sectionDraftDirPath "$draftsDirPath/$sectionPrefix"
@@ -51,20 +53,35 @@ for draftFilePath in "$sectionDraftDirPath"/*.md
         break
     end
 
-    echo "Reviewing $questionId with $editorModel..."
+    set -l attemptCount 0
+    set -l reviewSucceeded 0
+    set -l currentBackoffSec $rateLimitBackoffSec
 
-    begin
-        echo "=== ORIGINAL ISED SEED ==="
-        cat "$seedFilePath"
-        echo ""
-        echo "=== DRAFT STUDY PAGE ==="
-        cat "$draftFilePath"
-    end | aichat -m "$editorModel" -r ham-editor > "$reviewFilePath"
+    while test $attemptCount -lt $maxRetryCount
+        set attemptCount (math $attemptCount + 1)
+        echo "Reviewing $questionId (attempt $attemptCount/$maxRetryCount) with $editorModel..."
 
-    if test $status -ne 0; or not test -s "$reviewFilePath"
+        begin
+            echo "=== ORIGINAL ISED SEED ==="
+            cat "$seedFilePath"
+            echo ""
+            echo "=== DRAFT STUDY PAGE ==="
+            cat "$draftFilePath"
+        end | aichat -m "$editorModel" -r ham-editor > "$reviewFilePath"
+
+        if test $status -eq 0; and test -s "$reviewFilePath"
+            set reviewSucceeded 1
+            break
+        end
+
         rm -f "$reviewFilePath"
-        echo "Review call failed on $questionId — backing off $rateLimitBackoffSec sec..." >&2
-        sleep $rateLimitBackoffSec
+        echo "Review call failed on $questionId — backing off $currentBackoffSec sec..." >&2
+        sleep $currentBackoffSec
+        set currentBackoffSec (math $currentBackoffSec \* $rateLimitBackoffMultiplier)
+    end
+
+    if test $reviewSucceeded -eq 0
+        echo "Failed to review $questionId after $maxRetryCount attempts." >&2
         continue
     end
 

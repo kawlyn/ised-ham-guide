@@ -40,4 +40,4 @@ Rules:
 - Present the four options cleanly (you may place the correct answer in its natural order and clearly label which options are wrong vs. correct).
 - Use Canadian terminology and ISED regulations (never cite US FCC Part 97 rules as Canadian law).
 - Do not invent SVG code in this stage.
-- Output only the Markdown document with no preamble or commentary.
+- Output ONLY the final Markdown document. Do NOT output reasoning steps, chain-of-thought, self-corrections, bullet-point drafts, meta-commentary, or any text before the first `# ` heading. The very first character of your response must be `#`.

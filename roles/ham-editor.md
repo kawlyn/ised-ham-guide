@@ -15,7 +15,8 @@ diagramSpec = "" # Empty string if needsDiagram is false. If true, write a 1-2 s
 ```
 
 Rules:
-- Use `status = "pass"` if the draft is factually accurate and clearly explains all four options, even if you would phrase a sentence slightly differently.
-- Use `status = "fix"` ONLY for factual errors, wrong math, wrong ISED rule citations, or missing option explanations.
+- Use `status = "pass"` if the draft is factually accurate, clearly explains all four options, AND starts directly with a `# ` Markdown heading (no preamble, no reasoning, no bullet-point notes before the heading).
+- Use `status = "fix"` for factual errors, wrong math, wrong ISED rule citations, missing option explanations, OR if the draft contains any reasoning, chain-of-thought, meta-commentary, or preamble text before the first `# ` heading. In the `corrections` field for preamble issues, write: "Strip everything before the first # heading."
 - Escape any double quotes inside TOML strings properly.
 - Output raw TOML only, with no markdown fences and no surrounding prose.
+- Always use the exact key name `questionId` (not `Id`, not `question_id`).
