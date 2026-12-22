@@ -7,8 +7,8 @@ rawDirPath = "data/raw"
 seedsDirPath = "data/seeds"
 
 [models]
-# Stage 1: Local Gemma 4 12B via Lemonade for free, unlimited drafting
-drafterModel = "lemonade:Gemma-4-12B-it-GGUF"
+# Stage 1: Local Gemma 4 12B MTP via Lemonade — 2x faster than regular, equal/better quality
+drafterModel = "lemonade:Gemma-4-12B-it-MTP-GGUF"
 # Stage 2: Mistral 5 Flash for fact-checking and diagram triage (TOML verdict only)
 editorModel = "mistral:mistral-5-flash"
 # Stage 2b: Mistral 5 Nano for applying corrections (cheaper than re-drafting with local)
