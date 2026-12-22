@@ -19,3 +19,4 @@ secrets.fish
 *.log
 *.tmp
 .DS_Store
+bin/d2
