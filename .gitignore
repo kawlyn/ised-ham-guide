@@ -9,6 +9,8 @@ work/reviews/*
 !work/reviews/.gitkeep
 work/diagrams/*
 !work/diagrams/.gitkeep
+work/gemma-compare/*
+!work/gemma-compare/.gitkeep
 output/markdown/*
 !output/markdown/.gitkeep
 
