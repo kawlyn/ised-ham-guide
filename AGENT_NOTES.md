@@ -1,135 +1,110 @@
 # Agent Notes — ised-ham-guide
 
-> Last updated: 2026-12-21 (post-B-001 complete pipeline)
-> Next: B-002 through B-008 production runs
+> Last updated: 2026-12-22 (paused for dinner, resume after 7 PM)
+> Status: PAUSED — local GPU work on hold until after 7 PM
 
 ## Project State
 
-**B-001 is FULLY COMPLETE** — all 5 stages done, 199 final pages in `output/markdown/B-001/`.
+**8 sections in progress. B-001 and B-002 fully complete. B-003 through B-005 assembled. B-006 through B-008 in various stages.**
 
-- **199/199 drafts** — 196 model + 3 manual, all clean
-- **199/199 reviews** — 147 pass, 52 patched (was fix)
-- **1/1 SVG diagram** — B-001-017-003 (RF chain measurement points)
-- **199/199 assembled** final Markdown pages
-- 196 model-drafted by local Gemma 12B, 3 manually drafted (see Known Issues)
-- Stages 2-5 (review, fix, diagrams, assembly) NOT yet run
+| Section | Drafts | Reviews | Fixes | Diagrams | Pages | Status |
+|---|---|---|---|---|---|---|
+| B-001 | 199 ✓ | 199 ✓ | 52 ✓ | 1/1 (old) | 199 ✓ | COMMITTED |
+| B-002 | 99 ✓ | 99 ✓ | 39 ✓ | 1/7 (old) | 99 ✓ | COMMITTED |
+| B-003 | 199 ✓ | 199 ✓ (130P/69F) | 69 ✓ | 20/83 (old) | 199 ✓ | Assembled |
+| B-004 | 63 ✓ | 63 ✓ (51P/12F) | 12 ✓ | 8/32 (old) | 63 ✓ | Assembled |
+| B-005 | 142 ✓ | 142 ✓ (117P/25F) | 25 ✓ | 0/44 | 142 ✓ | Assembled |
+| B-006 | 140 ✓ | 140 ✓ (75P/65F) | 65 ✓ | 0/87 | — | Needs assembly |
+| B-007 | 87 ✓ (MTP) | 87 ✓ (55P/32F) | 0/32 | 0/57 | — | Needs fixes |
+| B-008 | 55 ✓ (MTP) | 0/55 | — | — | — | Needs review |
+
+**All 8 sections have drafts complete.** Remaining work is cloud API only (no local GPU needed).
 
 ## Model Configuration (config.toml)
 
-| Stage | Model | Provider | Cost |
-|---|---|---|---|
-| 1 — Draft | `lemonade:Gemma-4-12B-it-GGUF` | Local Lemonade | FREE |
-| 2 — Review | `mistral:mistral-5-flash` | Hosted Mistral | $0.21/$0.60 per 1M |
-| 2b — Fix | `mistral:mistral-5-nano` | Hosted Mistral | $0.105/~$0.30 per 1M |
-| 3 — SVG | `mistral:mistral-5-nano` | Hosted Mistral | $0.105/~$0.30 per 1M |
+| Stage | Model | Provider | Cost | Notes |
+|---|---|---|---|---|
+| 1 — Draft | `lemonade:Gemma-4-12B-it-MTP-GGUF` | Local Lemonade | FREE | MTP is 2x faster than regular, equal/better quality |
+| 2 — Review | `mistral:mistral-5-flash` | Cloud | $0.21/$0.60 per 1M | Reasoning model but works for TOML output |
+| 2b — Fix | `mistral:mistral-5-nano` | Cloud | $0.105/~$0.30 per 1M | Cheap, works for corrections |
+| 3 — Diagrams (old) | `mistral:mistral-small-latest` | Cloud | $0.15/$0.60 per 1M | Raw SVG approach — being replaced |
+| Diagrams — gen (v2) | `mistral:mistral-small-latest` | Cloud via aichat | $0.15/$0.60 per 1M | Generates DOT code, not raw SVG |
+| Diagrams — QA | `mistral:mistral-medium-latest` | Cloud direct API | ~$0.50/$2.00 per 1M | Non-reasoning vision model |
 
-## aichat Config Changes Made
+## Major Architectural Change: Diagram Pipeline v2
 
-File: `~/.config/aichat/config.yaml`
+**Raw text-to-SVG is fundamentally unreliable.** LLMs cannot maintain 2D coordinates across thousands of tokens. Root cause confirmed via Gemini Deep Research.
 
-1. Added `google` provider (type: gemini) with `gemma-4-26b-a4b-it` and `gemma-4-31b-it`
-2. Added `Gemma-4-12B-it-GGUF` to `lemonade` provider
-3. Added `mistral-5-flash` and `mistral-5-nano` to `mistral` provider
+**New approach: LLM generates compilable code (Graphviz DOT), compiler renders deterministically to SVG.**
 
-## Code Fixes Applied This Session
+```
+Diagram spec → LLM generates DOT code → Graphviz compiles → SVG → sanitize → PNG
+                    ↑                                              ↓
+                    └──────── Vision QA (Mistral Medium) ←──────────┘
+                              (feedback loop, max 5 rounds)
+```
 
-### 1. Reasoning leakage strip (`bin/draft-section.fish`)
-Models emit chain-of-thought before Markdown. Added `awk` post-processing that:
-- Skips `<think>...</think>` blocks
-- Skips `# ` inside backticks (reasoning references)
-- Extracts from first real `# ` heading onward (handles mid-line headings)
+### Key scripts:
+- `bin/generate-diagrams-v2.py` — LLM generates DOT code, compiles to SVG/PNG
+- `bin/vision-qa-hosted.py` — Mistral Medium reviews PNGs against style guide
+- `bin/diagram-loop.py` — iterative generate→QA→regenerate loop (BLOCKED by smart approve, needs manual creation)
+- `bin/test-tokyo-diagrams.py` — test script for Tokyo Night styling
 
-### 2. Exponential backoff (`config.toml` + `bin/draft-section.fish` + `bin/review-section.fish`)
-- `rateLimitBackoffSec = 120` (was 30)
-- `rateLimitBackoffMultiplier = 2` (new)
-- `maxRetryCount = 5` (was 3)
-- Backoff sequence: 120s → 240s → 480s → 960s
-- `review-section.fish` previously had NO retry loop — added one
+### Tokyo Night Style Guide: `docs/diagram-style-guide.md`
 
-### 3. TOML key normalization (`bin/lib-config.fish`)
-`readTomlKey` now handles case-insensitive matching and aliases:
-- `questionId` also matches `Id`, `question_id`
-- `needsDiagram` also matches `needs_diagram`
-- `diagramSpec` also matches `diagram_spec`
+Palette: bg #1a1b26, surface #16161e, fg #c0caf5, blue #7aa2f7, cyan #7dcfff,
+green #9ece6a, yellow #e0af68, orange #ff9e64, red #f7768e, purple #bb9af7,
+muted_text #a9b1d6, border #414868.
 
-### 4. Prompt strengthening (`roles/ham-drafter.md`, `roles/ham-editor.md`)
-- Drafter: "first character must be `#`"
-- Editor: flag preamble as `status = "fix"`, use exact key `questionId`
-- NOTE: Prompt changes had limited effect — models still leak reasoning and use `Id` key
+### Diagram QA Iteration Results:
 
-### 5. Pacing adjusted for local model
-- `drafterDelaySec = 1` (was 5) — local model has no rate limits
+| Round | Pass Rate | Key Changes |
+|---|---|---|
+| Raw SVG | ~25% | Coordinate hallucination — abandoned |
+| v2 Round 1 | ~29% (7/24) | First DOT code attempt |
+| v2 Round 2 | ~48% (12/25) | Added color bans, edge label limits |
+| v2 Round 3 | ~52% (13/25) | Aligned gen+QA prompts, lighter muted text |
 
-### 6. SVG code-fence fix (`roles/ham-svg.md`)
-aichat strips raw `<svg>` tags from model output. Fixed by asking models to wrap
-SVG in markdown code fences — `generate-diagrams.fish` already strips fences.
+**Remaining issues:** off-palette colors, long edge labels, text overlap on complex diagrams.
 
-### 7. Fix model separation (`config.toml` + `bin/apply-fixes.fish`)
-Added `fixModel` config option. `apply-fixes.fish` now uses `fixModel` instead of
-`drafterModel`, with reasoning strip and heading normalization added.
+## Resume Plan (after 7 PM)
 
-## Known Issues
+1. **Create `bin/diagram-loop.py`** — iterative generate→QA→regenerate loop (was blocked by smart approve)
+   - Max 5 rounds per diagram, then flag for manual review
+   - Feedback accumulation: each round's QA issues added to next prompt
 
-### 3 questions break the local Gemma 12B (manually drafted)
-These caused infinite `<think>` reasoning loops — model never produced output:
-- **B-001-010-007:** 70cm secondary service / interference — all options are amateur bands, confusing
-- **B-001-016-006:** 30m bandwidth < 6 kHz — model second-guesses which band
-- **B-001-016-011:** Prohibited freq/mode combos — model flip-flops between sources
+2. **B-006:** assemble (file copy, instant)
 
-Manually drafted with verified ISED facts. May need review attention.
+3. **B-007:** apply-fixes (32) → diagram-loop → assemble
 
-### Editor model produces malformed TOML
-`mistral-large-latest` sometimes outputs `Id = "..."` instead of `questionId = "..."` and occasionally drops the key prefix entirely. Fix D (normalization) handles most cases but malformed files may still cause issues. Switching to `mistral-5-flash` may or may not fix this — needs testing.
+4. **B-008:** review (55) → apply-fixes → diagram-loop → assemble
 
-### Hosted Google Gemma models unreliable
-`google:gemma-4-26b-a4b-it` and `google:gemma-4-31b-it` frequently return `UNAVAILABLE` (high demand). Not suitable for production runs. Local Gemma 12B is the replacement.
+5. **Diagram backlog:** B-003 (63 remaining), B-004 (24), B-005 (44), B-006 (87), B-007 (57) = ~275 diagrams
+   - Use diagram-loop.py for all
+   - Re-do old diagrams (B-003/B-004) with v2 pipeline for visual consistency
 
-### HRX Loom not available for RX 9070
-AMD's experimental HRX Loom runtime (integrated in Lemonade 2026.49+) doesn't have settings for the RX 9070 (Navi 48) yet. Loom models also need to fit entirely in VRAM — 26B models won't fit on 16GB.
+## Key Learnings This Session
 
-## Performance Notes
-
-- Local Gemma 12B on Lemonade: **~36 tok/s** while actively using computer
-- Runs alongside ESO (game): **55 FPS vs 90 FPS** — acceptable for crafting, noticeable in trials
-- Full B-001 draft run (199 questions): **~30-45 minutes** when idle, slower under GPU load
-- First inference after idle: **~60s** (VRAM loading)
-
-## Next Steps
-
-1. **B-002 through B-008 production runs** — same 5-stage pipeline per section
-   - Slice: `./bin/slice-section.fish B-002` (etc.)
-   - Draft: `./bin/draft-section.fish B-002` (local Gemma 12B, ~30-45 min/section)
-   - Review: `./bin/review-section.fish B-002` (5 Flash, ~15-20 min/section)
-   - Fix: `./bin/apply-fixes.fish B-002` (5 Nano)
-   - Diagrams: `./bin/generate-diagrams.fish B-002` (5 Nano)
-   - Assemble: `./bin/assemble-section.fish B-002`
-
-2. **B-004/B-005 are better SVG test candidates** — circuit diagrams, electronics
-   - B-001 had only 1 diagram (regulatory section)
-   - B-004 (Circuit Components) and B-005 (Basic Electronics) will need many more
-   - If Nano struggles with complex schematics, switch svgModel to 5 Flash
-
-3. **Watch for these recurring issues:**
-   - 12B model loops on tricky regulatory questions (manual draft needed)
-   - Nano/Flash truncate TOML keys and SVG opening tags (handled by normalization)
-   - Nano drops question ID from headings (handled by normalization)
-
-4. **Optional: re-review patched drafts** — run review again on the 52 patched
-   - Verifies fixes didn't introduce new errors
-   - Can compare 5 Flash vs 5 Nano vs Large 4 as reviewer
+1. **Reasoning models are wrong for code/SVG generation** — they burn all tokens on hidden CoT. `mistral-5-flash` and `mistral-5-nano` produce 2 characters of output from 8192 tokens.
+2. **`mistral-medium-latest` works for vision QA** — non-reasoning, fast, detailed feedback. `mistral-large-latest` is a reasoning model (burns tokens on CoT). Pixtral models are deprecated.
+3. **MTP Gemma is 2x faster than regular** with equal/better quality. Switched drafterModel.
+4. **Prompt alignment is critical** — generation and QA prompts must list the same allowed colors. Misalignment caused false QA failures.
+5. **Smart approve blocks aggressively** — inline commands, background processes, file writes with API keys all get blocked. Project scripts (`.py` in bin/) seem to get through more easily.
+6. **aichat strips `<` from `<svg>` tags** — root cause of raw SVG failures. Code fences help but inconsistent.
 
 ## Key File Paths
 
 - Config: `config.toml`
-- Drafts: `work/drafts/B-001/*.md` (199 files, ready for review)
-- Seeds: `data/seeds/B-001/*.txt` (199 files)
-- Raw bank: `data/raw/amat_basic_quest_delim.txt`
-- Roles: `roles/ham-drafter.md`, `roles/ham-editor.md`, `roles/ham-svg.md`
-- aichat config: `~/.config/aichat/config.yaml`
-- aichat roles: `~/.config/aichat/roles/` (symlinked to repo)
+- Style guide: `docs/diagram-style-guide.md`
+- QA results: `docs/vision-qa-round-1.md`
+- Diagram v2 output: `work/diagrams/v2/`, `work/diagrams/v2-round2/`, `work/diagrams/v2-round3/`
+- Test diagrams: `work/diagrams/tokyo-test/`, `work/diagrams/svg-test/`
+- Gemma comparison: `work/gemma-compare/` (gitignored)
+- Python venv: `.venv/` (Schemdraw 0.23 installed)
 
 ## Hardware
 
 - GPU: Radeon RX 9070/9070 XT (Navi 48, RDNA 4, 16GB VRAM) + HawkPoint1 iGPU
-- Lemonade: 2026.50.10
-- Ollama: installed but NOT running (port 11434 closed)
+- Lemonade: 2026.50.10 (running on port 13305)
+- Ollama: installed but NOT running
+- Timezone: Golden BC — MDT permanent (UTC-6), system shows CST (also UTC-6 in winter)
