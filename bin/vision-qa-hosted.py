@@ -23,16 +23,23 @@ VISION_MODEL = "mistral-medium-latest"
 
 STYLE_GUIDE = """Review this ham radio diagram against these rules:
 
-PALETTE (Tokyo Night): bg #1a1b26, box #16161e, text #c0caf5, signal #7aa2f7, power #e0af68, ground #9ece6a, warn #ff9e64, error #f7768e, muted #565f89.
+PALETTE (Tokyo Night) — ALL these colors are ALLOWED:
+- bg #1a1b26, box fill #16161e, border #414868
+- text #c0caf5, signal #7aa2f7, cyan #7dcfff
+- power #e0af68, ground #9ece6a, warn #ff9e64
+- error #f7768e, highlight #bb9af7, muted #565f89
 
 CHECK:
 1. Text readable, no overlaps
 2. Nothing clipped at canvas edges
-3. No black-on-dark text
+3. No black-on-dark text (text #c0caf5 on box #16161e is correct)
 4. Sans-serif fonts only
 5. Arrows don't cross boxes/text
-6. Colors match palette
-7. Aspect ratio fits a page (not extremely wide/tall)
+6. Colors from palette above (purple #bb9af7 and cyan #7dcfff are ALLOWED)
+7. Muted #565f89 should be used sparingly (low contrast on dark bg)
+8. Aspect ratio fits a page (not extremely wide/tall)
+9. No external image references (all graphics must be inline)
+10. Edge labels max 4 words
 
 For each diagram respond:
 VERDICT: PASS or FAIL

@@ -24,6 +24,7 @@ TN = {
     "blue": "#7aa2f7", "cyan": "#7dcfff", "green": "#9ece6a",
     "yellow": "#e0af68", "orange": "#ff9e64", "red": "#f7768e",
     "purple": "#bb9af7", "gray": "#565f89", "border": "#414868",
+    "muted_text": "#a9b1d6",  # lighter gray for readable secondary text
 }
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -33,30 +34,40 @@ STYLE_PROMPT = f"""You are a technical diagram code generator for a Canadian ama
 Generate compilable diagram code from a text specification.
 
 STYLE GUIDE (Tokyo Night palette — MUST follow exactly):
-- Background: {TN['bg']}
-- Box fill: {TN['surface']}
+
+ALLOWED COLORS (use ONLY these):
+- Background: {TN['bg']} (canvas only)
+- Box fill: {TN['surface']} (ALL boxes use this)
 - Box border: {TN['border']}
-- Primary text: {TN['fg']}
-- Signal/primary color: {TN['blue']}
-- Power/current color: {TN['yellow']}
-- Ground color: {TN['green']}
-- Warning/attention: {TN['orange']}
-- Error/harmonic: {TN['red']}
-- Highlight/special: {TN['purple']}
-- Muted/secondary text: {TN['gray']}
-- Font: sans-serif ONLY (never serif, never Times)
-- Font sizes: 14px for labels, 12px for annotations
-- Box style: rounded corners (rx=6), 2px stroke
-- All text must have explicit fill color (never default black)
+- Primary text: {TN['fg']} (ALL text uses this on dark fills)
+- Signal/primary: {TN['blue']} (wires, arrows, signal path)
+- Power/current: {TN['yellow']} (power flow, DC supply)
+- Ground: {TN['green']} (ground symbols only)
+- Warning/attention: {TN['orange']} (caution, high power)
+- Error/harmonic: {TN['red']} (harmonics, prohibited, errors)
+- Highlight: {TN['purple']} (ONE special component max, use sparingly)
+- Muted/secondary: {TN['muted_text']} (annotations, secondary labels — NOT #565f89 which is too dark)
+
+CRITICAL RULES (violations cause rejection):
+1. NEVER use {TN['fg']} as a box FILL color — it is for TEXT only. Boxes use {TN['surface']}.
+2. NEVER use #bb9af7 or any purple except {TN['purple']} — and only for ONE highlighted component.
+3. NEVER use emojis (no ⚡, no ⚠, no symbols outside ASCII).
+4. Edge labels: MAX 4 words. Long explanations go in node labels, not edge labels.
+5. Text color on dark boxes: always {TN['fg']}. Never match text color to fill color.
+6. Maximum 6 nodes per rank (prevents extremely wide diagrams).
+7. Font: sans-serif ONLY. Sizes: 14px labels, 12px annotations.
+8. All text elements MUST have explicit fill color.
+9. Arrows must not cross through boxes or text.
+10. Keep total width under 800px equivalent (wrap to multiple ranks if needed).
+11. ALL graphics must be inline — NO external image references (no image= links).
+12. Edge color: always set explicitly (default to {TN['blue']} for signal flow).
 
 RULES:
 - Output ONLY the code. No explanations, no markdown fences around the code itself.
 - For block diagrams / signal flow: output Graphviz DOT code.
 - For circuit schematics: output Schemdraw Python code.
-- Every text element must have an explicit fill color from the palette.
-- All fonts must be sans-serif.
-- Keep diagrams within a 600x320 viewBox.
 - Use left-to-right signal flow for block diagrams.
+- Keep diagrams simple: 4-8 components maximum.
 """
 
 
