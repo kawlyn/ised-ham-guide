@@ -13,8 +13,9 @@ drafterModel = "lemonade:Gemma-4-12B-it-GGUF"
 editorModel = "mistral:mistral-5-flash"
 # Stage 2b: Mistral 5 Nano for applying corrections (cheaper than re-drafting with local)
 fixModel = "mistral:mistral-5-nano"
-# Stage 3: Mistral 5 Flash for inline SVG generation (Nano fails on complex specs)
-svgModel = "mistral:mistral-5-flash"
+# Stage 3: Mistral Small (non-reasoning) for inline SVG generation
+# Reasoning models (5-flash, 5-nano) spend all tokens on hidden CoT, leaving no output.
+svgModel = "mistral:mistral-small-latest"
 
 [pacing]
 # Pause between requests. Local models need minimal delay; hosted need more.
