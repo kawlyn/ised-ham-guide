@@ -60,6 +60,18 @@ Diagram brief: %s
     # Strip accidental markdown fences before XML validation.
     sed -i -E '/^```/d' "$svgFilePath"
 
+    # aichat sometimes strips the opening < from <svg> tags.
+    # Repair: if the first non-empty line starts with "svg" (no <), prepend it.
+    set -l firstLine (head -1 "$svgFilePath" | string trim)
+    if string match -q 'svg*' -- "$firstLine"; and not string match -q '<svg*' -- "$firstLine"
+        sed -i '1s|^svg|<svg|' "$svgFilePath"
+    end
+
+    # Also repair case where <svg appears mid-line without proper opening.
+    if not grep -q '<svg' "$svgFilePath"; and grep -q 'svg' "$svgFilePath"
+        sed -i 's|^\([[:space:]]*\)svg|\1<svg|' "$svgFilePath"
+    end
+
     if not grep -q '<svg' "$svgFilePath"; or not grep -q '</svg>' "$svgFilePath"
         echo "Invalid SVG boundaries for $questionId — removing broken output." >&2
         rm -f "$svgFilePath"
