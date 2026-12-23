@@ -1,24 +1,41 @@
 # Agent Notes — ised-ham-guide
 
-> Last updated: 2026-12-22 (paused for dinner, resume after 7 PM)
-> Status: PAUSED — local GPU work on hold until after 7 PM
+> Last updated: 2026-12-22 (evening — all text content complete, diagram QA done)
+> Status: ALL 8 SECTIONS TEXT-COMPLETE. 319 diagrams generated, QA complete (40% pass).
 
 ## Project State
 
-**8 sections in progress. B-001 and B-002 fully complete. B-003 through B-005 assembled. B-006 through B-008 in various stages.**
+**ALL 8 SECTIONS have complete text content (drafts, reviews, fixes, assembled pages).**
+**319 diagrams generated via v2 pipeline (95.5% generation success). Vision QA complete: 121 PASS / 177 FAIL (40%).**
 
-| Section | Drafts | Reviews | Fixes | Diagrams | Pages | Status |
+| Section | Drafts | Reviews | Fixes | Diagrams (v2) | QA Pass | Pages |
 |---|---|---|---|---|---|---|
-| B-001 | 199 ✓ | 199 ✓ | 52 ✓ | 1/1 (old) | 199 ✓ | COMMITTED |
-| B-002 | 99 ✓ | 99 ✓ | 39 ✓ | 1/7 (old) | 99 ✓ | COMMITTED |
-| B-003 | 199 ✓ | 199 ✓ (130P/69F) | 69 ✓ | 20/83 (old) | 199 ✓ | Assembled |
-| B-004 | 63 ✓ | 63 ✓ (51P/12F) | 12 ✓ | 8/32 (old) | 63 ✓ | Assembled |
-| B-005 | 142 ✓ | 142 ✓ (117P/25F) | 25 ✓ | 0/44 | 142 ✓ | Assembled |
-| B-006 | 140 ✓ | 140 ✓ (75P/65F) | 65 ✓ | 0/87 | — | Needs assembly |
-| B-007 | 87 ✓ (MTP) | 87 ✓ (55P/32F) | 0/32 | 0/57 | — | Needs fixes |
-| B-008 | 55 ✓ (MTP) | 0/55 | — | — | — | Needs review |
+| B-001 | 199 ✓ | 199 ✓ | 52 ✓ | 1 (old) | — | 199 ✓ |
+| B-002 | 99 ✓ | 99 ✓ | 39 ✓ | 1 (old) | — | 99 ✓ |
+| B-003 | 199 ✓ | 199 ✓ (130P/69F) | 69 ✓ | 80/83 | 34P/41F | 199 ✓ |
+| B-004 | 63 ✓ | 63 ✓ (51P/12F) | 12 ✓ | 30/32 | 10P/17F | 63 ✓ |
+| B-005 | 142 ✓ | 142 ✓ (117P/25F) | 25 ✓ | 39/44 | 10P/26F | 142 ✓ |
+| B-006 | 140 ✓ | 140 ✓ (75P/65F) | 65 ✓ | 86/87 | 36P/46F | 140 ✓ |
+| B-007 | 87 ✓ (MTP) | 87 ✓ (55P/32F) | 32 ✓ | 55/57 | 16P/34F | 87 ✓ |
+| B-008 | 55 ✓ (MTP) | 55 ✓ (37P/18F) | 18 ✓ | 29/31 | 15P/13F | 55 ✓ |
 
-**All 8 sections have drafts complete.** Remaining work is cloud API only (no local GPU needed).
+**Total diagrams: 319 generated (95.5%), 121 QA PASS (40%), 177 QA FAIL (60%).**
+
+## Next Steps
+
+1. **Categorize 177 QA failures by severity** — separate "minor style" from "actually broken"
+   - Example PASS: `work/diagrams/v2-B006/B-006-001-004.png` (clean coax comparison)
+   - Example FAIL: `work/diagrams/v2-B006/B-006-001-002.png` (invisible nodes — truly broken)
+   - Many FAILs are pedantic (4-word edge label limit too strict for technical labels)
+
+2. **Decide on diagram strategy:**
+   - A: Relax QA rules (8-word labels, accept minor color deviations) → re-QA → expect 70%+
+   - B: Accept 121 PASS as production-ready, manually triage 177 FAILs
+   - C: Auto-regenerate failures with QA feedback (iterative loop, max 5 rounds)
+
+3. **Embed passing diagrams into assembled pages** — copy SVGs from v2-* dirs into output
+
+4. **B-001/B-002 old diagrams** — regenerate with v2 pipeline for visual consistency
 
 ## Model Configuration (config.toml)
 
@@ -64,24 +81,9 @@ muted_text #a9b1d6, border #414868.
 | v2 Round 1 | ~29% (7/24) | First DOT code attempt |
 | v2 Round 2 | ~48% (12/25) | Added color bans, edge label limits |
 | v2 Round 3 | ~52% (13/25) | Aligned gen+QA prompts, lighter muted text |
+| **Full production run** | **40% (121/298)** | All 8 sections, 319 diagrams generated |
 
-**Remaining issues:** off-palette colors, long edge labels, text overlap on complex diagrams.
-
-## Resume Plan (after 7 PM)
-
-1. **Create `bin/diagram-loop.py`** — iterative generate→QA→regenerate loop (was blocked by smart approve)
-   - Max 5 rounds per diagram, then flag for manual review
-   - Feedback accumulation: each round's QA issues added to next prompt
-
-2. **B-006:** assemble (file copy, instant)
-
-3. **B-007:** apply-fixes (32) → diagram-loop → assemble
-
-4. **B-008:** review (55) → apply-fixes → diagram-loop → assemble
-
-5. **Diagram backlog:** B-003 (63 remaining), B-004 (24), B-005 (44), B-006 (87), B-007 (57) = ~275 diagrams
-   - Use diagram-loop.py for all
-   - Re-do old diagrams (B-003/B-004) with v2 pipeline for visual consistency
+**Remaining issues:** off-palette colors, long edge labels, text overlap, invisible nodes, extreme aspect ratios.
 
 ## Key Learnings This Session
 
@@ -97,7 +99,8 @@ muted_text #a9b1d6, border #414868.
 - Config: `config.toml`
 - Style guide: `docs/diagram-style-guide.md`
 - QA results: `docs/vision-qa-round-1.md`
-- Diagram v2 output: `work/diagrams/v2/`, `work/diagrams/v2-round2/`, `work/diagrams/v2-round3/`
+- Diagram v2 output: `work/diagrams/v2-B003/` through `work/diagrams/v2-B008/`
+- QA results per section: `work/diagrams/v2-B*/qa-results.md`
 - Test diagrams: `work/diagrams/tokyo-test/`, `work/diagrams/svg-test/`
 - Gemma comparison: `work/gemma-compare/` (gitignored)
 - Python venv: `.venv/` (Schemdraw 0.23 installed)
