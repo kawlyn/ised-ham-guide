@@ -17,7 +17,24 @@ import urllib.error
 import re
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-MISTRAL_API_KEY = os.environ.get("MISTRAL_API_KEY", "")
+
+def _load_api_key():
+    key = os.environ.get("MISTRAL_API_KEY", "")
+    if key:
+        return key
+    secrets_path = os.path.expanduser("~/.config/fish/conf.d/secrets.fish")
+    try:
+        with open(secrets_path) as f:
+            for line in f:
+                if "MISTRAL_API_KEY" in line:
+                    match = re.search(r'"([^"]+)"', line)
+                    if match:
+                        return match.group(1)
+    except FileNotFoundError:
+        pass
+    return ""
+
+MISTRAL_API_KEY = _load_api_key()
 MISTRAL_URL = "https://api.mistral.ai/v1/chat/completions"
 VISION_MODEL = "mistral-medium-latest"
 
