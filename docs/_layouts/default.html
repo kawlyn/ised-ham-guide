@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ page.title }} | Canadian Ham Radio Study Guide</title>
+  <link rel="stylesheet" href="{{ '/assets/css/style.css' | relative_url }}">
+</head>
+<body>
+  <nav class="topnav">
+    <a href="{{ '/' | relative_url }}">📻 Ham Guide</a>
+    <div class="nav-links">
+      {% for section in site.data.sections %}
+      <a href="{{ section.url | relative_url }}">{{ section.id }}</a>
+      {% endfor %}
+    </div>
+  </nav>
+  <main class="content">
+    {{ content }}
+  </main>
+  <footer>
+    <p>Canadian Amateur Radio Basic Qualification Study Guide • Built with 📻 by VE7WLN</p>
+  </footer>
+</body>
+</html>

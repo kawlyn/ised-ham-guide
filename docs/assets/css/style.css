@@ -1,0 +1,202 @@
+/* Tokyo Night Theme for Ham Radio Study Guide */
+:root {
+  --bg: #1a1b26;
+  --bg-surface: #16161e;
+  --fg: #c0caf5;
+  --fg-muted: #565f89;
+  --blue: #7aa2f7;
+  --cyan: #7dcfff;
+  --green: #9ece6a;
+  --yellow: #e0af68;
+  --orange: #ff9e64;
+  --red: #f7768e;
+  --purple: #bb9af7;
+  --border: #414868;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: system-ui, -apple-system, sans-serif;
+  line-height: 1.7;
+  margin: 0;
+  padding: 0;
+}
+
+.topnav {
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border);
+  padding: 12px 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.topnav a {
+  color: var(--blue);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.topnav a:hover { color: var(--cyan); }
+
+.nav-links { display: flex; gap: 12px; flex-wrap: wrap; }
+
+.nav-links a {
+  font-size: 0.85em;
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+}
+
+.nav-links a:hover {
+  background: var(--border);
+  color: var(--fg);
+}
+
+.content {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 32px 24px;
+}
+
+h1 {
+  color: var(--blue);
+  border-bottom: 2px solid var(--border);
+  padding-bottom: 8px;
+  font-size: 1.5em;
+}
+
+h2 {
+  color: var(--cyan);
+  margin-top: 32px;
+  font-size: 1.2em;
+}
+
+h3 { color: var(--purple); font-size: 1.05em; }
+
+a { color: var(--blue); }
+a:hover { color: var(--cyan); }
+
+ul { padding-left: 24px; }
+li { margin: 4px 0; }
+
+strong { color: var(--green); }
+
+code {
+  background: var(--bg-surface);
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 0.9em;
+  color: var(--yellow);
+}
+
+pre {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 16px;
+  overflow-x: auto;
+}
+
+pre code { background: none; padding: 0; color: var(--fg); }
+
+svg {
+  max-width: 100%;
+  height: auto;
+  display: block;
+  margin: 16px auto;
+  border-radius: 8px;
+}
+
+footer {
+  text-align: center;
+  padding: 24px;
+  color: var(--fg-muted);
+  font-size: 0.85em;
+  border-top: 1px solid var(--border);
+  margin-top: 48px;
+}
+
+/* Section index grid */
+.section-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmas(280px, 1fr));
+  gap: 16px;
+  margin: 24px 0;
+}
+
+.section-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 20px;
+  text-decoration: none;
+  transition: border-color 0.2s;
+}
+
+.section-card:hover { border-color: var(--blue); }
+
+.section-card h2 {
+  margin: 0 0 8px 0;
+  font-size: 1.1em;
+}
+
+.section-card p {
+  color: var(--fg-muted);
+  font-size: 0.9em;
+  margin: 0;
+}
+
+/* Question list */
+.question-list {
+  list-style: none;
+  padding: 0;
+}
+
+.question-list li {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.question-list li:last-child { border-bottom: none; }
+
+.question-list a {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  text-decoration: none;
+  padding: 4px 0;
+}
+
+.question-list a:hover { color: var(--cyan); }
+
+.question-list .qid {
+  font-family: monospace;
+  color: var(--fg-muted);
+  font-size: 0.85em;
+}
+
+.question-list .has-diagram::after {
+  content: "📐";
+  margin-left: 8px;
+}
+
+/* Correct answer highlight */
+li:has(strong:contains("Correct")) {
+  background: rgba(158, 206, 106, 0.1);
+  border-radius: 4px;
+  padding: 4px 8px;
+}
+
+@media (max-width: 600px) {
+  .topnav { flex-direction: column; gap: 8px; }
+  .nav-links { justify-content: center; }
+  .content { padding: 16px; }
+}

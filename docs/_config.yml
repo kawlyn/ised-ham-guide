@@ -1,0 +1,13 @@
+title: Canadian Amateur Radio Study Guide
+description: ISED Basic Qualification exam prep with diagrams
+url: "https://kawlyn.github.io"
+baseurl: "/ised-ham-guide"
+theme: null
+markdown: kramdown
+kramdown:
+  input: GFM
+  syntax_highlighter: rouge
+permalink: pretty
+exclude:
+  - ".git"
+  - "node_modules"
